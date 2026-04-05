@@ -1,6 +1,8 @@
-import numpy as np
+import os
+from pathlib import Path
 
 import ai_edge_litert.interpreter as tflite
+import numpy as np
 
 MOONSHINE_TOKEN_START = 1
 MOONSHINE_TOKEN_END = 2
@@ -21,20 +23,32 @@ class MoonshineTFLiteModel(object):
             for x in ("decoder_initial", "decoder", "encoder", "preprocessor")
         ]
 
+        ext_delegate = None
+        if (
+            os.getenv("TFLITE_DELEGATE") is not None
+            and Path(os.environ["TFLITE_DELEGATE"]).exists
+        ):
+            ext_delegate = [tflite.load_delegate(os.environ["TFLITE_DELEGATE"])]
+            print("Using TFLite delegate from", os.environ["TFLITE_DELEGATE"])
+
         self.preprocessor = tflite.Interpreter(
             preprocessor,
+            experimental_delegates=ext_delegate,
             num_threads=num_threads,
         )
         self.encoder = tflite.Interpreter(
             encoder,
+            experimental_delegates=ext_delegate,
             num_threads=num_threads,
         )
         self.decoder_initial = tflite.Interpreter(
             decoder_initial,
+            experimental_delegates=ext_delegate,
             num_threads=num_threads,
         )
         self.decoder = tflite.Interpreter(
             decoder,
+            experimental_delegates=ext_delegate,
             num_threads=num_threads,
         )
 
